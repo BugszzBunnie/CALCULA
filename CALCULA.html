@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CALCULA</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @font-face { font-family: 'OpenDyslexic'; src: url('https://cdn.jsdelivr.net/gh/antijingoist/open-dyslexic/web/OpenDyslexic-Regular.woff2') format('woff2'); font-weight: 400 600; }
+    @font-face { font-family: 'OpenDyslexic'; src: url('https://cdn.jsdelivr.net/gh/antijingoist/open-dyslexic/web/OpenDyslexic-Bold.woff2') format('woff2'); font-weight: 700 900; }
+
+    :root {
+      --bg: #FFFFFF; --surface: #FFFFFF; --ink: #0D0D0D; --muted: #525252;
+      --border: #0D0D0D; --shadow: #0D0D0D; --font: 'OpenDyslexic', sans-serif;
+    }
+    body.dark {
+      --bg: #121212; --surface: #1E1E1E; --ink: #FFFFFF; --muted: #A0A0A0;
+      --border: #FFFFFF; --shadow: #FFFFFF;
+    }
+
+    * { box-sizing: border-box; font-family: var(--font) !important; }
+    body { background-color: var(--bg); color: var(--ink); margin: 0; transition: background-color 0.2s, color 0.2s; }
+
+    .browser-window {
+      background-color: var(--surface); border: 2.5px solid var(--border);
+      border-radius: 12px; box-shadow: 6px 6px 0px var(--shadow); overflow: hidden;
+    }
+    .browser-chrome {
+      background-color: var(--surface); border-bottom: 2.5px solid var(--border);
+      padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;
+      font-family: monospace !important; font-weight: bold; font-size: 11px; text-transform: uppercase;
+    }
+    .keycap {
+      background-color: var(--surface); color: var(--ink); border: 2px solid var(--border);
+      border-radius: 8px; box-shadow: 3px 3px 0px var(--shadow); transition: transform 0.08s, box-shadow 0.08s; cursor: pointer;
+    }
+    .keycap:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--shadow); }
+    .keycap:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--shadow); }
+    
+    .keycap-accent {
+      background-color: var(--ink); color: var(--bg); border: 2px solid var(--border);
+      border-radius: 8px; box-shadow: 3px 3px 0px var(--shadow); transition: transform 0.08s, box-shadow 0.08s; cursor: pointer;
+    }
+    .keycap-accent:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0px var(--shadow); }
+    .keycap-accent:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0px var(--shadow); }
+
+    .keycap-selected {
+      background-color: var(--ink) !important; color: var(--bg) !important;
+      transform: translate(1px, 1px); box-shadow: 2px 2px 0px var(--shadow) !important;
+    }
+    .brutal-card {
+      background-color: var(--surface); border: 2px solid var(--border);
+      border-radius: 10px; box-shadow: 4px 4px 0px var(--shadow);
+    }
+    .brutal-input {
+      background-color: var(--surface); color: var(--ink); border: 2px solid var(--border);
+      border-radius: 8px; box-shadow: inset 2px 2px 0px rgba(0,0,0,0.05);
+    }
+    .brutal-input:focus { outline: none; box-shadow: 2px 2px 0px var(--ink); }
+    
+    input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    #customize-panel {
+      display: none; position: absolute; top: 60px; right: 20px; z-index: 50; width: 240px;
+    }
+    #customize-panel.show { display: block; }
+    
+    .history-card {
+      transition: transform 0.15s, box-shadow 0.15s;
+      cursor: pointer;
+    }
+    .history-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 6px 6px 0px var(--shadow);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-30 border-b-[2.5px] border-[var(--border)] bg-[var(--surface)]">
+    <div class="max-w-[1380px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3 relative">
+      
+      <div class="flex items-center gap-2.5 cursor-pointer" onclick="navTo('HOME')">
+        <div class="w-9 h-9 rounded-lg bg-[var(--ink)] text-[var(--bg)] border-2 border-[var(--border)] shadow-[2px_2px_0px_var(--shadow)] flex items-center justify-center font-black text-base">∑</div>
+        <span class="font-black text-xl tracking-tight">CALCULA</span>
+      </div>
+
+      <nav id="top-nav" class="hidden flex-wrap items-center gap-2"></nav>
+
+      <div class="flex items-center gap-2">
+        <div id="auth-slot"></div>
+        <button onclick="toggleCustomize()" class="keycap px-3 py-1.5 text-xs font-extrabold uppercase">FONT & THEME</button>
+      </div>
+
+      <div id="customize-panel" class="brutal-card p-4 relative">
+        <button onclick="toggleCustomize()" class="keycap absolute top-3 right-3 w-7 h-7 flex items-center justify-center font-black text-xs z-10">X</button>
+        
+        <div class="border-b-2 border-[var(--border)] pb-2 mb-3">
+          <h3 class="font-black uppercase text-sm">Settings</h3>
+        </div>
+        <label class="block text-xs font-bold mb-1">FONT:</label>
+        <select onchange="changeFont(this.value)" class="brutal-input w-full text-xs font-bold p-2 mb-4">
+          <option value="'OpenDyslexic', sans-serif">OpenDyslexic</option>
+          <option value="'Comic Sans MS', cursive">Comic Sans</option>
+          <option value="Arial, sans-serif">Arial</option>
+        </select>
+        <label class="block text-xs font-bold mb-1">THEME:</label>
+        <button onclick="toggleTheme()" class="keycap w-full py-1.5 text-xs font-extrabold uppercase">Toggle Dark/Light</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 1. ENTRY GATE -->
+  <section id="entry-gate" class="flex-1 max-w-[1380px] w-full mx-auto px-4 py-10 flex items-center justify-center">
+    <div class="browser-window max-w-2xl w-full">
+      <div class="browser-chrome"><span>CALCULA // ACCESS GATE</span><span>SELECT MODE</span></div>
+      <div class="p-6 sm:p-8 space-y-6">
+        <div>
+          <h1 class="font-black text-3xl sm:text-5xl uppercase mb-2 tracking-tighter">CALCULA</h1>
+          <p class="text-xs sm:text-sm font-semibold text-[var(--muted)]">Choose how you want to open the workspace.</p>
+        </div>
+        <div class="bg-[var(--bg)] border-2 border-[var(--border)] rounded-xl p-4 sm:p-5">
+          <div class="font-mono text-[10px] font-extrabold uppercase text-[var(--muted)] mb-2">GENIUS QUOTE</div>
+          <blockquote class="text-sm font-bold leading-relaxed">"Mathematics is the language with which God has written the universe."</blockquote>
+          <div class="font-mono text-xs font-extrabold text-[var(--muted)] mt-2">— Galileo Galilei</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+          <button onclick="openSignInModal()" class="keycap-accent py-4 px-5 text-sm font-black uppercase tracking-wider">SIGN IN</button>
+          <button onclick="enterAsGuest()" class="keycap py-4 px-5 text-sm font-black uppercase tracking-wider">GUEST</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. MAIN WORKSPACE -->
+  <main id="workspace" class="hidden flex-1 max-w-[1380px] w-full mx-auto px-4 py-6">
+    <div class="mb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-2">
+          <span id="session-badge" class="px-2.5 py-0.5 rounded-full border-2 border-[var(--border)] bg-[var(--surface)] font-mono text-[11px] font-extrabold uppercase">GUEST</span>
+          <span class="px-2.5 py-0.5 rounded-full border-2 border-[var(--border)] bg-[var(--ink)] text-[var(--bg)] font-mono text-[11px] font-extrabold uppercase">STEP-BY-STEP</span>
+        </div>
+        <h1 id="hero-title" class="font-black text-4xl sm:text-6xl uppercase tracking-tighter">CALCULA</h1>
+      </div>
+      <div class="flex flex-col items-start md:items-end gap-2">
+        <span class="px-4 py-1 rounded-full border-2 border-[var(--border)] bg-[var(--surface)] font-mono text-xs font-extrabold">2026</span>
+      </div>
+    </div>
+
+    <div class="browser-window">
+      <div class="browser-chrome"><span id="url-bar">calcula://workspace/home</span><span>READY »</span></div>
+      <div id="app-root" class="p-4 sm:p-6 md:p-8"></div>
+    </div>
+  </main>
+
+  <!-- 3. MEMBER SIGN IN MODAL -->
+  <div id="signin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 p-4">
+    <div class="browser-window max-w-md w-full relative">
+      <button onclick="closeSignInModal()" class="keycap absolute top-4 right-4 w-8 h-8 flex items-center justify-center font-black text-sm z-10">X</button>
+      
+      <div class="p-6 sm:p-8">
+        <h2 class="font-black text-3xl uppercase tracking-tighter mb-2 pr-6">MEMBER SIGN IN</h2>
+        <p class="text-[13px] font-bold text-[var(--muted)] mb-6 leading-tight">
+          Sign in to save calculation history & step-by-step derivations to your profile.
+        </p>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="block font-mono text-[11px] font-extrabold uppercase mb-1">FULL NAME / DISPLAY HANDLE</label>
+            <input type="text" id="signin-name" placeholder="e.g. Alex Reyes" class="brutal-input w-full px-3 py-2.5 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] font-extrabold uppercase mb-1">EMAIL OR STUDENT / ENGINEER ID</label>
+            <input type="text" id="signin-email" placeholder="e.g. alex@engineering.edu" class="brutal-input w-full px-3 py-2.5 text-sm font-bold">
+          </div>
+          <div>
+            <label class="block font-mono text-[11px] font-extrabold uppercase mb-1">ROLE / TRACK</label>
+            <select id="signin-role" class="brutal-input w-full px-3 py-2.5 text-sm font-bold cursor-pointer appearance-none">
+              <option>Engineering Student</option>
+              <option>STEM Researcher</option>
+              <option>Finance & Business</option>
+              <option>General User</option>
+            </select>
+          </div>
+          
+          <div class="pt-2">
+            <button type="button" onclick="submitSignIn()" class="keycap-accent w-full py-3 text-sm font-black uppercase">SIGN IN & SYNC HISTORY</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // UPDATED DB: Highly detailed substitute strings
+    const DB = {
+      "PHYSICS": {
+        "FORCE": {
+          "F = m(a)": { i: ["Mass (kg)", "Accel (m/s²)"], u: "N", f: (m, a) => m * a, sub: (m, a) => `${m} × ${a}` },
+          "Weight = m(g)": { i: ["Mass (kg)", "Gravity (m/s²)"], u: "N", f: (m, g) => m * g, sub: (m, g) => `${m} × ${g}` }
+        },
+        "VELOCITY": {
+          "Velocity = d/t": { i: ["Distance (m)", "Time (s)"], u: "m/s", f: (d, t) => d / t, sub: (d, t) => `${d} ÷ ${t}` }
+        }
+      },
+      "CHEMISTRY": {
+        "IDEAL GAS": {
+          "Pressure = (nRT)/V": { i: ["Moles", "Temp (K)", "Vol (L)"], u: "atm", f: (n, T, V) => (n * 0.0821 * T) / V, sub: (n, T, V) => `(${n} × 0.0821 × ${T}) ÷ ${V}` },
+          "Volume = (nRT)/P": { i: ["Moles", "Temp (K)", "Press (atm)"], u: "L", f: (n, T, P) => (n * 0.0821 * T) / P, sub: (n, T, P) => `(${n} × 0.0821 × ${T}) ÷ ${P}` }
+        },
+        "HEAT": {
+          "Specific Heat (q=mcΔT)": { i: ["Mass (g)", "Heat Cap (c)", "Change T (ΔT)"], u: "J", f: (m, c, dT) => m * c * dT, sub: (m, c, dT) => `${m} × ${c} × ${dT}` }
+        }
+      },
+      "GEOMETRY": {
+        "CIRCLE": {
+          "Area = πr²": { i: ["Radius"], u: "m²", f: (r) => 3.14 * (r ** 2), sub: (r) => `3.14 × (${r})²` },
+          "Circ = 2πr": { i: ["Radius"], u: "m", f: (r) => 2 * 3.14 * r, sub: (r) => `2 × 3.14 × ${r}` }
+        },
+        "RECTANGLE": {
+          "Area = l × w": { i: ["Length", "Width"], u: "m²", f: (l, w) => l * w, sub: (l, w) => `${l} × ${w}` },
+          "Perimeter = 2(l+w)": { i: ["Length", "Width"], u: "m", f: (l, w) => 2 * (l + w), sub: (l, w) => `2 × (${l} + ${w})` }
+        }
+      },
+      "FINANCE": {
+        "INTEREST": {
+          "Simple Int = P(r)(t)": { i: ["Principal", "Rate (dec)", "Time (yrs)"], u: "", f: (P, r, t) => P * r * t, sub: (P, r, t) => `${P} × ${r} × ${t}` },
+          "Comp Int = P(1+r/n)^(nt)": { i: ["Principal", "Rate", "Comp/yr", "Time"], u: "", f: (P, r, n, t) => P * (1 + r / n) ** (n * t), sub: (P, r, n, t) => `${P} × (1 + ${r}/${n})^(${n} × ${t})` }
+        }
+      },
+      "UNIT CONVERSION": {
+        "LENGTH": {
+          "Meter = cm / 100": { i: ["Centimeters"], u: "m", f: (cm) => cm / 100, sub: (cm) => `${cm} ÷ 100` },
+          "Kilometer = mi * 1.609": { i: ["Miles"], u: "km", f: (mi) => mi * 1.609, sub: (mi) => `${mi} × 1.609` }
+        },
+        "TEMP": {
+          "Fahrenheit = (°C * 1.8) + 32": { i: ["Celsius"], u: "°F", f: (C) => (C * 1.8) + 32, sub: (C) => `(${C} × 1.8) + 32` }
+        }
+      }
+    };
+
+    let state = { page: "HOME", topic: null, formula: null };
+    let user = null; 
+    let historyLog = [];
+
+    // --- AUTH & ENTRY ---
+    function enterApp() {
+      document.getElementById('entry-gate').classList.add('hidden');
+      document.getElementById('workspace').classList.remove('hidden');
+      document.getElementById('top-nav').classList.remove('hidden');
+      updateAuthUI();
+      navTo('HOME');
+    }
+
+    function enterAsGuest() {
+      user = { name: "Guest", isGuest: true };
+      enterApp();
+    }
+
+    function openSignInModal() {
+      document.getElementById('signin-modal').classList.remove('hidden');
+      document.getElementById('signin-modal').classList.add('flex');
+    }
+
+    function closeSignInModal() {
+      document.getElementById('signin-modal').classList.add('hidden');
+      document.getElementById('signin-modal').classList.remove('flex');
+    }
+
+    function submitSignIn() {
+      const name = document.getElementById('signin-name').value.trim();
+      const email = document.getElementById('signin-email').value.trim();
+      const role = document.getElementById('signin-role').value;
+      
+      if (!name || !email) {
+        alert("Please fill in both your Name and Email to sign in.");
+        return;
+      }
+
+      user = { name: name, email: email, role: role, isGuest: false };
+      closeSignInModal();
+      
+      if (!document.getElementById('entry-gate').classList.contains('hidden')) {
+        enterApp();
+      } else {
+        updateAuthUI();
+      }
+    }
+
+    function logOut() {
+      user = null;
+      historyLog = [];
+      document.getElementById('entry-gate').classList.remove('hidden');
+      document.getElementById('workspace').classList.add('hidden');
+      document.getElementById('top-nav').classList.add('hidden');
+      updateAuthUI();
+    }
+
+    function updateAuthUI() {
+      const slot = document.getElementById('auth-slot');
+      const badge = document.getElementById('session-badge');
+      
+      if (!user) { slot.innerHTML = ''; return; }
+
+      if (user.isGuest) {
+        slot.innerHTML = `<button onclick="openSignInModal()" class="keycap-accent px-3 py-1.5 text-xs font-extrabold uppercase">SIGN IN</button>`;
+        badge.innerText = "GUEST SESSION";
+      } else {
+        slot.innerHTML = `
+          <span class="font-bold text-xs uppercase mr-2">${user.name}</span>
+          <button onclick="logOut()" class="keycap px-3 py-1.5 text-xs font-extrabold uppercase">LOG OUT</button>
+        `;
+        badge.innerText = "SIGNED IN";
+      }
+    }
+
+    // --- CUSTOMIZATION ---
+    function toggleCustomize() { document.getElementById('customize-panel').classList.toggle('show'); }
+    function toggleTheme() { document.body.classList.toggle('dark'); }
+    function changeFont(font) { document.documentElement.style.setProperty('--font', font); }
+
+    // --- NAV & RENDER ---
+    function navTo(page) {
+      state.page = page;
+      if (page !== "HOME" && page !== "HISTORY") {
+        state.topic = Object.keys(DB[page])[0];
+        state.formula = Object.keys(DB[page][state.topic])[0];
+      }
+      document.getElementById("url-bar").innerText = `calcula://workspace/${page.toLowerCase()}`;
+      document.getElementById("hero-title").innerText = page;
+      renderNav();
+      renderApp();
+    }
+
+    function renderNav() {
+      const pages = ["HOME", "PHYSICS", "CHEMISTRY", "GEOMETRY", "FINANCE", "UNIT CONVERSION", "HISTORY"];
+      document.getElementById("top-nav").innerHTML = pages.map(p => `
+        <button onclick="navTo('${p}')" class="keycap ${state.page === p ? 'keycap-selected' : ''} px-3 py-1.5 text-[11px] font-extrabold uppercase">
+          ${p}
+        </button>
+      `).join('');
+    }
+
+    function renderApp() {
+      const root = document.getElementById("app-root");
+      if (state.page === "HOME") root.innerHTML = renderHome();
+      else if (state.page === "HISTORY") root.innerHTML = renderHistory();
+      else root.innerHTML = renderWorkspace();
+    }
+
+    function renderHome() {
+      const domains = ["PHYSICS", "CHEMISTRY", "GEOMETRY", "FINANCE", "UNIT CONVERSION"];
+      const cards = domains.map((d, i) => `
+        <button onclick="navTo('${d}')" class="keycap p-4 text-left flex flex-col justify-between min-h-[112px]">
+          <div class="flex justify-between w-full font-mono text-[10px] font-extrabold">
+            <span class="px-2 py-0.5 rounded border border-[var(--border)]">0${i+1}</span>
+            <span>${Object.keys(DB[d]).length} TOPICS</span>
+          </div>
+          <div class="mt-3">
+            <div class="text-base font-black uppercase">${d}</div>
+            <div class="text-[11px] font-semibold text-[var(--muted)] mt-0.5">Step-by-Step</div>
+          </div>
+        </button>
+      `).join('');
+
+      return `
+        <div class="space-y-8">
+          <div>
+            <div class="flex justify-between border-b-2 border-[var(--border)] pb-2 mb-4">
+              <h2 class="font-mono text-xs font-extrabold uppercase">01 // SCIENTIFIC & ENGINEERING</h2>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">${cards}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderWorkspace() {
+      const domain = DB[state.page];
+      const topics = Object.keys(domain);
+      const activeTopic = state.topic || topics[0];
+      const formulas = Object.keys(domain[activeTopic]);
+      const activeFormula = state.formula || formulas[0];
+      const fData = domain[activeTopic][activeFormula];
+
+      const topicCards = topics.map(t => `
+        <button onclick="selectTopic('${t.replace(/'/g, "\\'")}')" class="keycap ${t === activeTopic ? 'keycap-selected' : ''} p-3.5 text-left flex flex-col justify-between min-h-[82px]">
+          <div class="flex justify-between w-full">
+            <span class="text-xs font-black uppercase whitespace-pre-wrap">${t}</span>
+            <span class="font-mono text-[10px] border border-current px-1.5 rounded">${Object.keys(domain[t]).length}</span>
+          </div>
+          <div class="mt-2 font-mono text-[10px] font-bold uppercase ${t === activeTopic ? 'opacity-100' : 'opacity-75'}">${t === activeTopic ? 'ACTIVE' : 'SELECT ->'}</div>
+        </button>
+      `).join('');
+
+      const options = formulas.map(f => `<option value="${f.replace(/"/g, '&quot;')}" ${f === activeFormula ? 'selected' : ''}>${f}</option>`).join('');
+
+      const inputs = fData.i.map((inp, i) => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[var(--surface)] p-3 rounded-xl border-2 border-[var(--border)] mb-2">
+          <label class="text-xs font-extrabold uppercase">${inp}</label>
+          <input id="inp-${i}" type="number" step="any" placeholder="0.00" class="brutal-input w-full sm:w-44 font-mono text-sm font-extrabold px-3 py-1.5 text-right" />
+        </div>
+      `).join('');
+
+      return `
+        <div>
+          <div class="mb-6 flex flex-wrap justify-between border-b-2 border-[var(--border)] pb-4 gap-4">
+            <div>
+              <span class="font-mono text-[11px] font-extrabold uppercase text-[var(--muted)]">${state.page} // ${activeTopic}</span>
+              <h2 class="text-2xl font-black uppercase mt-0.5">${state.page} CALCULATOR</h2>
+            </div>
+            <!-- Changed to <- BACK -->
+            <button onclick="navTo('HOME')" class="keycap px-3.5 py-1.5 text-xs font-extrabold uppercase">← BACK</button>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 space-y-5">
+              <div class="brutal-card p-5">
+                <h3 class="font-mono text-xs font-extrabold border-b-2 border-[var(--border)] pb-2 mb-3">1. SELECT TOPIC</h3>
+                <div class="grid grid-cols-2 gap-3">${topicCards}</div>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 brutal-card p-5 sm:p-6 space-y-5">
+              <div>
+                <label class="block font-mono text-xs font-extrabold uppercase mb-2">2. CHOOSE FORMULA</label>
+                <select id="formula-select" onchange="selectFormula(this.value)" class="w-full brutal-input font-mono text-sm font-extrabold px-4 py-3 cursor-pointer">
+                  ${options}
+                </select>
+              </div>
+
+              <div class="bg-[var(--bg)] border-2 border-[var(--border)] rounded-xl p-4">
+                <div class="flex justify-between text-[10px] font-mono font-extrabold text-[var(--muted)] mb-1">
+                  <span>FORMULA</span><span>UNIT: ${fData.u || 'NONE'}</span>
+                </div>
+                <div class="font-mono text-lg font-black">${activeFormula}</div>
+              </div>
+
+              <div>
+                <div class="font-mono text-xs font-extrabold uppercase mb-2.5">3. ENTER PARAMETERS</div>
+                ${inputs}
+              </div>
+
+              <div class="flex gap-3 pt-2">
+                <button onclick="calculate()" class="keycap-accent flex-1 py-3 text-sm font-black uppercase">CALCULATE & SHOW STEPS</button>
+                <button onclick="resetFields()" class="keycap py-3 px-4 text-xs font-extrabold uppercase">RESET</button>
+              </div>
+
+              <div id="result-box" class="hidden mt-4 p-4 border-2 border-[var(--border)] rounded-xl bg-[var(--bg)]"></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderHistory() {
+      let historyContent = '';
+      
+      if (historyLog.length === 0) {
+        historyContent = `<div class="text-center py-10 font-bold text-[var(--muted)]">No calculation history yet.</div>`;
+      } else {
+        historyContent = [...historyLog].reverse().map((h, i) => {
+          const originalIndex = historyLog.length - 1 - i;
+          return `
+          <div onclick="recallHistory(${originalIndex})" class="brutal-card p-4 mb-3 history-card relative group">
+            <div class="font-mono text-[10px] text-[var(--muted)] mb-1 flex justify-between">
+              <span>${h.time} | ${h.page} // ${h.formula}</span>
+              <span class="text-[var(--ink)] font-bold opacity-0 group-hover:opacity-100 transition-opacity">CLICK TO RECALL -></span>
+            </div>
+            <div class="font-bold text-sm">Result: ${h.result}</div>
+            <div class="mt-2 text-xs font-mono bg-[var(--bg)] border border-[var(--border)] p-2 rounded">
+              Steps: ${h.steps}
+            </div>
+          </div>
+        `;
+        }).join('');
+      }
+
+      return `
+        <div>
+          <div class="mb-6 flex flex-wrap justify-between items-center border-b-2 border-[var(--border)] pb-4 gap-4">
+            <h2 class="text-2xl font-black uppercase mt-0.5">CALCULATION HISTORY</h2>
+            <div class="flex gap-2">
+              <button onclick="clearHistory()" class="keycap px-3.5 py-1.5 text-xs font-extrabold uppercase text-red-600 dark:text-red-400">CLEAR LOGS</button>
+              <!-- Changed to <- BACK -->
+              <button onclick="navTo('HOME')" class="keycap px-3.5 py-1.5 text-xs font-extrabold uppercase">← BACK</button>
+            </div>
+          </div>
+          ${historyContent}
+        </div>
+      `;
+    }
+
+    function recallHistory(index) {
+      const h = historyLog[index];
+      if (!h) return;
+
+      state.page = h.page;
+      state.topic = h.topic;
+      state.formula = h.formula;
+
+      document.getElementById("url-bar").innerText = `calcula://workspace/${h.page.toLowerCase()}`;
+      document.getElementById("hero-title").innerText = h.page;
+      renderNav();
+      renderApp();
+
+      if (h.vals) {
+        h.vals.forEach((val, i) => {
+          const input = document.getElementById(`inp-${i}`);
+          if (input) input.value = val;
+        });
+      }
+
+      calculate(true);
+    }
+
+    function clearHistory() { historyLog = []; renderApp(); }
+    function selectTopic(t) { state.topic = t; state.formula = Object.keys(DB[state.page][t])[0]; renderApp(); }
+    function selectFormula(f) { state.formula = f; renderApp(); }
+
+    function resetFields() {
+      document.querySelectorAll('input[type="number"]').forEach(el => el.value = '');
+      document.getElementById('result-box').classList.add('hidden');
+    }
+
+    function calculate(isRecall = false) {
+      const fData = DB[state.page][state.topic][state.formula];
+      const vals = [];
+      
+      for (let i = 0; i < fData.i.length; i++) {
+        const val = document.getElementById(`inp-${i}`).value;
+        if (!val) return alert("Please fill all fields.");
+        vals.push(parseFloat(val));
+      }
+
+      try {
+        const res = fData.f(...vals);
+        if(!isFinite(res)) throw new Error("Divide by zero");
+        
+        const finalStr = `${Number(res.toFixed(4))} ${fData.u}`;
+        
+        // Extract left-hand side of formula (e.g., "F" from "F = m(a)")
+        let lhs = state.formula.includes('=') ? state.formula.split('=')[0].trim() : 'Result';
+        const eqStr = `${lhs} = `;
+
+        // Build GIVEN string
+        const givensHTML = fData.i.map((lbl, i) => `<div class="ml-4">• ${lbl} = <strong>${vals[i]}</strong></div>`).join('');
+        
+        // Get the substituted formula string
+        const subst = fData.sub ? fData.sub(...vals) : fData.i.map((lbl, i) => vals[i]).join(' × ');
+        
+        // Detailed Step-by-Step Layout
+        let stepsHTML = `
+          <div class="font-mono text-xs uppercase font-extrabold text-[var(--muted)] mb-3 border-b-2 border-[var(--border)] pb-2 tracking-wider">Step-by-Step Procedure</div>
+          <div class="space-y-5 font-mono text-sm">
+            
+            <div>
+              <strong class="text-[var(--muted)] uppercase text-[11px] tracking-wider">Step 1: Formula</strong><br>
+              <div class="ml-4 mt-1 text-lg font-bold">${state.formula}</div>
+            </div>
+            
+            <div>
+              <strong class="text-[var(--muted)] uppercase text-[11px] tracking-wider">Step 2: Given Variables</strong><br>
+              <div class="ml-4 mt-1 space-y-1">${givensHTML}</div>
+            </div>
+            
+            <div>
+              <strong class="text-[var(--muted)] uppercase text-[11px] tracking-wider">Step 3: Substitute Values</strong><br>
+              <div class="ml-4 mt-1 p-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-lg shadow-sm">
+                <div class="text-base font-bold text-blue-600 dark:text-blue-400">${eqStr}${subst}</div>
+              </div>
+            </div>
+
+            <div>
+              <strong class="text-[var(--muted)] uppercase text-[11px] tracking-wider">Step 4: Calculate</strong><br>
+              <div class="ml-4 mt-1 p-2.5 bg-[var(--surface)] border border-[var(--border)] rounded-lg shadow-sm">
+                <div class="text-base">${subst} <span class="mx-1 font-bold text-[var(--muted)]">=</span> <strong class="text-green-600 dark:text-green-400">${finalStr}</strong></div>
+              </div>
+            </div>
+
+            <div class="pt-3 border-t-2 border-[var(--border)]">
+              <strong class="text-[var(--muted)] uppercase text-[11px] tracking-wider">Step 5: Final Answer</strong><br>
+              <div class="ml-4 mt-1 text-2xl font-black text-green-600 dark:text-green-400">${eqStr}${finalStr}</div>
+            </div>
+          </div>
+        `;
+
+        document.getElementById('result-box').classList.remove('hidden');
+        document.getElementById('result-box').innerHTML = stepsHTML;
+
+        if (!isRecall) {
+          historyLog.push({
+            time: new Date().toLocaleTimeString(),
+            page: state.page,
+            topic: state.topic,
+            formula: state.formula,
+            result: finalStr,
+            steps: `${eqStr}${subst} = ${finalStr}`,
+            vals: vals
+          });
+        }
+        
+      } catch (e) {
+        document.getElementById('result-box').classList.remove('hidden');
+        document.getElementById('result-box').innerHTML = `<div class="text-red-600 font-bold text-sm">Error: ${e.message}</div>`;
+      }
+    }
+  </script>
+</body>
+</html>
